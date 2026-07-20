@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARC DEX – Swap · Perp · Launch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --arc-red:      #ff3b5c;
+      --arc-orange:   #ff7a2f;
+      --arc-blue:     #4f7fff;
+      --arc-purple:   #8b5cf6;
+      --arc-green:    #00e18a;
+      --bg:           #080b12;
+      --bg-2:         #0d1120;
+      --bg-3:         #131929;
+      --surface:      rgba(255,255,255,0.04);
+      --border:       rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.18);
+      --text:         #e8eaf0;
+      --text-muted:   #5a6280;
+      --text-dim:     #8892b0;
+      --glow-red:     0 0 20px rgba(255,59,92,0.4);
+      --glow-blue:    0 0 20px rgba(79,127,255,0.4);
+      --glow-green:   0 0 20px rgba(0,225,138,0.4);
+      --radius:       16px;
+    }
+
+    /* ─── SCROLLBAR ─────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 10% -10%, rgba(255,59,92,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 35% at 90% 110%, rgba(79,127,255,0.07) 0%, transparent 60%);
+    }
+
+    /* ─── HEADER ────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 68px;
+      background: rgba(8,11,18,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Orbitron', monospace;
+      font-size: 1.25rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--arc-red), var(--arc-orange));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--arc-red), var(--arc-orange));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: var(--glow-red);
+    }
+    nav {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .nav-tab {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      background: var(--bg-3);
+      color: var(--text);
+      box-shadow: 0 0 0 1px var(--border-hover);
+    }
+    .header-right { display: flex; gap: 10px; align-items: center; }
+    .network-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,59,92,0.1);
+      border: 1px solid rgba(255,59,92,0.25);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--arc-red);
+    }
+    .net-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--arc-red); box-shadow: 0 0 6px var(--arc-red); animation: blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    #connectBtn {
+      padding: 8px 18px;
+      border: 1px solid var(--border-hover);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    #connectBtn:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.25); }
+    #connectBtn.connected {
+      background: rgba(0,225,138,0.1);
+      border-color: rgba(0,225,138,0.3);
+      color: var(--arc-green);
+    }
+    #walletAddr { font-family: 'Orbitron', monospace; font-size: 0.75rem; }
+
+    /* ─── MAIN CONTENT ──────────────────────────────────────────── */
+    main { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
+
+    /* ─── PANELS ────────────────────────────────────────────────── */
+    .panel {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ─── GLASS CARD ───────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+    }
+    .card:hover { border-color: var(--border-hover); }
+
+    /* ═══════════════════════════════════════════════════════════
+       SWAP PANEL
+    ═══════════════════════════════════════════════════════════ */
+    .swap-container {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .swap-card { max-width: 440px; }
+    .swap-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px;
+    }
+    .swap-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .swap-settings { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      width: 34px; height: 34px;
+      background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1rem; transition: all 0.2s; color: var(--text-muted);
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-hover); }
+    .token-box {
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 4px;
+      transition: border-color 0.2s;
+    }
+    .token-box:hover { border-color: var(--border-hover); }
+    .token-box label { font-size: 0.75rem; color: var(--text-muted); display: block; margin-bottom: 10px; font-weight: 500; }
+    .token-row { display: flex; align-items: center; gap: 12px; }
+    .token-selector {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .token-selector:hover { border-color: var(--border-hover); }
+    .token-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
+    .token-name { font-weight: 700; font-size: 0.95rem; }
+    .token-chevron { color: var(--text-muted); font-size: 0.7rem; }
+    .amount-input {
+      flex: 1;
+      background: transparent; border: none;
+      color: var(--text); font-size: 1.6rem; font-weight: 700;
+      outline: none; text-align: right; width: 100%;
+      font-family: 'Inter', sans-serif;
+    }
+    .amount-input::placeholder { color: var(--text-muted); }
+    .token-usd { text-align: right; font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; }
+    .balance-row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+    .balance-row span { font-size: 0.75rem; color: var(--text-muted); }
+    .max-btn {
+      font-size: 0.7rem; font-weight: 700; color: var(--arc-blue);
+      background: rgba(79,127,255,0.12); border: none; border-radius: 5px;
+      padding: 3px 8px; cursor: pointer; transition: all 0.2s;
+    }
+    .max-btn:hover { background: rgba(79,127,255,0.25); }
+    .swap-arrow-wrap { display: flex; justify-content: center; margin: 4px 0; }
+    .swap-arrow {
+      width: 36px; height: 36px; background: var(--bg-2);
+      border: 1px solid var(--border); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.1rem; transition: all 0.3s; color: var(--text-dim);
+    }
+    .swap-arrow:hover { transform: rotate(180deg); border-color: var(--arc-blue); color: var(--arc-blue); }
+    .swap-info { margin: 16px 0; display: flex; flex-direction: column; gap: 8px; }
+    .info-row { display: flex; justify-content: space-between; font-size: 0.82rem; }
+    .info-row .key { color: var(--text-muted); }
+    .info-row .val { color: var(--text); font-weight: 500; }
+    .swap-btn {
+      width: 100%; padding: 15px;
+      background: linear-gradient(135deg, var(--arc-red), var(--arc-orange));
+      border: none; border-radius: 12px;
+      color: #fff; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: all 0.3s; letter-spacing: 0.3px;
+      box-shadow: var(--glow-red);
+    }
+    .swap-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 0 30px rgba(255,59,92,0.5); }
+    .swap-btn:active { transform: translateY(0); }
+
+    /* Swap info panel */
+    .price-chart-mock {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .price-chart-mock h3 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px; }
+    .chart-pair { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+    .chart-change { font-size: 0.9rem; margin-bottom: 20px; }
+    .chart-change.up { color: var(--arc-green); }
+    svg.mock-chart { width: 100%; height: 120px; overflow: visible; }
+    .token-list-title { font-size: 0.8rem; color: var(--text-muted); margin: 20px 0 10px; text-transform: uppercase; letter-spacing: 1px; }
+    .token-list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .token-list-item:last-child { border-bottom: none; }
+    .tl-left { display: flex; align-items: center; gap: 10px; }
+    .tl-price { font-weight: 600; font-size: 0.9rem; }
+    .tl-change { font-size: 0.8rem; }
+    .tl-change.up { color: var(--arc-green); }
+    .tl-change.down { color: var(--arc-red); }
+
+    /* ═══════════════════════════════════════════════════════════
+       PERP PANEL
+    ═══════════════════════════════════════════════════════════ */
+    .perp-layout { display: grid; grid-template-columns: 1fr 320px; grid-template-rows: auto auto; gap: 16px; }
+    .perp-chart-area { grid-column: 1; grid-row: 1; }
+    .perp-order-panel { grid-column: 2; grid-row: 1 / 3; }
+    .perp-positions { grid-column: 1; grid-row: 2; }
+    .perp-header {
+      display: flex; align-items: center; gap: 24px;
+      padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px;
+    }
+    .perp-pair-select {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 1.1rem; font-weight: 800; cursor: pointer;
+    }
+    .perp-pair-select .token-icon { width: 30px; height: 30px; font-size: 1rem; }
+    .perp-stat { display: flex; flex-direction: column; gap: 2px; }
+    .perp-stat .ps-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .perp-stat .ps-value { font-size: 0.9rem; font-weight: 600; }
+    .ps-value.up { color: var(--arc-green); }
+    .ps-value.down { color: var(--arc-red); }
+    .mock-tradingview {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px;
+      height: 340px; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tradingview-label {
+      position: absolute; top: 16px; left: 16px;
+      font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;
+    }
+    svg.chart-bg { width: 100%; height: 100%; position: absolute; }
+    /* Order panel */
+    .order-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--bg-3); border-radius: 10px; padding: 4px; }
+    .order-tab {
+      flex: 1; padding: 8px; border: none; border-radius: 7px; background: transparent;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: all 0.2s;
+    }
+    .order-tab.active { background: var(--surface); color: var(--text); }
+    .long-tab.active { background: rgba(0,225,138,0.15); color: var(--arc-green); }
+    .short-tab.active { background: rgba(255,59,92,0.15); color: var(--arc-red); }
+    .order-type-row { display: flex; gap: 6px; margin-bottom: 14px; }
+    .order-type-btn {
+      padding: 6px 14px; border: 1px solid var(--border); border-radius: 7px;
+      background: transparent; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .order-type-btn.active { border-color: var(--arc-blue); color: var(--arc-blue); background: rgba(79,127,255,0.1); }
+    .input-with-label { position: relative; margin-bottom: 12px; }
+    .input-with-label label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 500; }
+    .input-field {
+      width: 100%; background: var(--bg-3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 11px 14px; color: var(--text); font-size: 0.9rem;
+      outline: none; transition: all 0.2s; font-family: 'Inter', sans-serif;
+    }
+    .input-field:focus { border-color: var(--arc-blue); box-shadow: 0 0 0 2px rgba(79,127,255,0.15); }
+    .input-unit {
+      position: absolute; right: 12px; bottom: 11px;
+      font-size: 0.8rem; color: var(--text-muted); font-weight: 600; pointer-events: none;
+    }
+    .leverage-row { margin-bottom: 14px; }
+    .leverage-row label { font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .leverage-row label span { color: var(--text); font-weight: 700; }
+    input[type="range"] {
+      width: 100%; accent-color: var(--arc-blue); height: 4px; cursor: pointer;
+    }
+    .leverage-marks { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-muted); margin-top: 4px; }
+    .order-summary { background: var(--bg-3); border-radius: 10px; padding: 12px; margin: 14px 0; display: flex; flex-direction: column; gap: 7px; }
+    .order-summary-row { display: flex; justify-content: space-between; font-size: 0.8rem; }
+    .order-summary-row .sk { color: var(--text-muted); }
+    .order-summary-row .sv { font-weight: 600; }
+    .long-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #00b36b, var(--arc-green));
+      color: #fff; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; box-shadow: var(--glow-green);
+      letter-spacing: 0.3px;
+    }
+    .long-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .short-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #cc1f3d, var(--arc-red));
+      color: #fff; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; box-shadow: var(--glow-red);
+      letter-spacing: 0.3px;
+    }
+    .short-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    /* Positions */
+    .positions-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .positions-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .positions-header h3 { font-size: 0.9rem; font-weight: 700; }
+    .pos-tabs { display: flex; gap: 8px; }
+    .pos-tab { background: none; border: none; color: var(--text-muted); font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 4px 0; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .pos-tab.active { color: var(--text); border-bottom-color: var(--arc-blue); }
+    .positions-table { width: 100%; border-collapse: collapse; }
+    .positions-table th { padding: 10px 20px; text-align: left; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .positions-table td { padding: 14px 20px; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .positions-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .side-long { color: var(--arc-green); font-weight: 700; font-size: 0.8rem; background: rgba(0,225,138,0.12); padding: 3px 8px; border-radius: 5px; }
+    .side-short { color: var(--arc-red); font-weight: 700; font-size: 0.8rem; background: rgba(255,59,92,0.12); padding: 3px 8px; border-radius: 5px; }
+    .pnl-pos { color: var(--arc-green); font-weight: 700; }
+    .pnl-neg { color: var(--arc-red); font-weight: 700; }
+    .close-pos-btn { background: rgba(255,59,92,0.12); border: 1px solid rgba(255,59,92,0.25); color: var(--arc-red); border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .close-pos-btn:hover { background: rgba(255,59,92,0.25); }
+
+    /* ═══════════════════════════════════════════════════════════
+       LAUNCHPAD PANEL
+    ═══════════════════════════════════════════════════════════ */
+    .launch-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .launch-header h2 { font-size: 1.4rem; font-weight: 800; }
+    .launch-header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 2px; }
+    .create-token-btn {
+      padding: 11px 22px;
+      background: linear-gradient(135deg, var(--arc-purple), var(--arc-blue));
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 0 20px rgba(139,92,246,0.35);
+    }
+    .create-token-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .launch-filters { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 7px 16px; border: 1px solid var(--border); border-radius: 8px;
+      background: transparent; color: var(--text-muted); font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .filter-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .filter-btn.active { border-color: var(--arc-purple); color: var(--arc-purple); background: rgba(139,92,246,0.1); }
+    .launch-search {
+      background: var(--bg-3); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 14px; color: var(--text); font-size: 0.85rem; outline: none; width: 200px; font-family: 'Inter', sans-serif;
+    }
+    .launch-search:focus { border-color: var(--arc-purple); }
+    .token-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .token-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden;
+    }
+    .token-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--arc-purple), var(--arc-blue));
+      opacity: 0; transition: opacity 0.25s;
+    }
+    .token-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+    .token-card:hover::before { opacity: 1; }
+    .tc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .tc-img { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+    .tc-name { font-size: 1rem; font-weight: 800; }
+    .tc-ticker { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+    .tc-badge { position: absolute; top: 14px; right: 14px; font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-new { background: rgba(139,92,246,0.2); color: var(--arc-purple); border: 1px solid rgba(139,92,246,0.3); }
+    .badge-hot { background: rgba(255,122,47,0.2); color: var(--arc-orange); border: 1px solid rgba(255,122,47,0.3); }
+    .badge-moon { background: rgba(0,225,138,0.2); color: var(--arc-green); border: 1px solid rgba(0,225,138,0.3); }
+    .tc-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+    .tc-progress { margin-bottom: 12px; }
+    .tc-progress-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; }
+    .tc-progress-label span:last-child { color: var(--arc-purple); font-weight: 600; }
+    .progress-bar-bg { height: 6px; background: var(--bg-3); border-radius: 3px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--arc-purple), var(--arc-blue)); transition: width 0.5s ease; }
+    .tc-stats { display: flex; justify-content: space-between; font-size: 0.78rem; }
+    .tc-stat { display: flex; flex-direction: column; gap: 2px; }
+    .tc-stat .tcs-label { color: var(--text-muted); }
+    .tc-stat .tcs-value { font-weight: 700; }
+    .buy-card-btn {
+      width: 100%; margin-top: 14px; padding: 11px;
+      background: transparent; border: 1px solid var(--arc-purple);
+      border-radius: 9px; color: var(--arc-purple); font-size: 0.85rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px;
+    }
+    .buy-card-btn:hover { background: rgba(139,92,246,0.15); }
+
+    /* Create token modal */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200;
+      align-items: center; justify-content: center; backdrop-filter: blur(6px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg-2); border: 1px solid var(--border); border-radius: 20px;
+      padding: 28px; width: 100%; max-width: 440px; animation: fadeIn 0.25s ease;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+    .modal-head h2 { font-size: 1.2rem; font-weight: 800; }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; line-height: 1; }
+    .modal-close:hover { color: var(--text); }
+    .modal-input { width: 100%; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 0.9rem; outline: none; margin-bottom: 10px; font-family: 'Inter', sans-serif; }
+    .modal-input:focus { border-color: var(--arc-purple); }
+    .modal-textarea { resize: none; height: 80px; }
+    .modal-submit {
+      width: 100%; margin-top: 8px; padding: 14px;
+      background: linear-gradient(135deg, var(--arc-purple), var(--arc-blue));
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+    }
+    .modal-submit:hover { opacity: 0.9; }
+
+    /* ─── RESPONSIVE ────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .swap-container { grid-template-columns: 1fr; }
+      .perp-layout { grid-template-columns: 1fr; }
+      .perp-order-panel { grid-column: 1; grid-row: auto; }
+      .perp-positions { grid-column: 1; }
+      header { padding: 0 16px; }
+      nav { display: none; }
+      .mobile-nav { display: flex; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
+      .mobile-nav .nav-tab { border-radius: 0; flex: 1; text-align: center; }
+    }
+    .mobile-nav { display: none; }
+    @media (min-width: 901px) { .mobile-nav { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<!-- ─── HEADER ─────────────────────────────────────────────────────── -->
+<header>
+  <a href="index.html" class="logo">
+    <div class="logo-icon">⚡</div>
+    ARC DEX
+  </a>
+
+  <nav>
+    <button class="nav-tab active" data-tab="swap">Swap</button>
+    <button class="nav-tab" data-tab="perp">Perp</button>
+    <button class="nav-tab" data-tab="launch">Launch</button>
+  </nav>
+
+  <div class="header-right">
+    <div class="network-badge"><div class="net-dot"></div>ARC Testnet</div>
+    <button id="connectBtn">Connect Wallet</button>
+  </div>
+</header>
+
+<!-- ─── MAIN ───────────────────────────────────────────────────────── -->
+<main>
+  <!-- Mobile nav -->
+  <div class="mobile-nav">
+    <button class="nav-tab active" data-tab="swap">Swap</button>
+    <button class="nav-tab" data-tab="perp">Perp</button>
+    <button class="nav-tab" data-tab="launch">Launch</button>
+  </div>
+
+  <!-- ══════════════════════════ SWAP ══════════════════════════════ -->
+  <div class="panel active" id="panel-swap">
+    <div class="swap-container">
+      <!-- Left: Swap Card -->
+      <div class="card swap-card">
+        <div class="swap-header">
+          <h2>Swap</h2>
+          <div class="swap-settings">
+            <div class="icon-btn" title="Ayarlar">⚙️</div>
+          </div>
+        </div>
+
+        <!-- From -->
+        <div class="token-box">
+          <label>Gönder</label>
+          <div class="token-row">
+            <div class="token-selector" onclick="openTokenModal('from')">
+              <div class="token-icon" style="background:rgba(255,59,92,0.2)">🔴</div>
+              <span class="token-name" id="from-token">ETH</span>
+              <span class="token-chevron">▼</span>
+            </div>
+            <input class="amount-input" id="from-amount" type="number" placeholder="0.00" oninput="calcSwap()"/>
+          </div>
+          <div class="balance-row">
+            <span>Bakiye: <strong>1.2543 ETH</strong></span>
+            <button class="max-btn" onclick="document.getElementById('from-amount').value=1.2543;calcSwap()">MAX</button>
+          </div>
+          <div class="token-usd" id="from-usd">≈ $0.00</div>
+        </div>
+
+        <div class="swap-arrow-wrap">
+          <div class="swap-arrow" onclick="swapTokens()">⇅</div>
+        </div>
+
+        <!-- To -->
+        <div class="token-box">
+          <label>Al</label>
+          <div class="token-row">
+            <div class="token-selector" onclick="openTokenModal('to')">
+              <div class="token-icon" style="background:rgba(79,127,255,0.2)">🔵</div>
+              <span class="token-name" id="to-token">USDC</span>
+              <span class="token-chevron">▼</span>
+            </div>
+            <input class="amount-input" id="to-amount" type="number" placeholder="0.00" readonly/>
+          </div>
+          <div class="balance-row">
+            <span>Bakiye: <strong>342.50 USDC</strong></span>
+          </div>
+          <div class="token-usd" id="to-usd">≈ $0.00</div>
+        </div>
+
+        <div class="swap-info">
+          <div class="info-row"><span class="key">Fiyat</span><span class="val" id="swap-rate">1 ETH = 2,641.20 USDC</span></div>
+          <div class="info-row"><span class="key">Fiyat Etkisi</span><span class="val" style="color:var(--arc-green)">< 0.01%</span></div>
+          <div class="info-row"><span class="key">Min. Alınan</span><span class="val" id="swap-min">—</span></div>
+          <div class="info-row"><span class="key">Ağ Ücreti</span><span class="val">~$0.12</span></div>
+        </div>
+
+        <button class="swap-btn" onclick="doSwap()">Swap Et</button>
+      </div>
+
+      <!-- Right: Market info -->
+      <div>
+        <div class="price-chart-mock">
+          <h3>Piyasa Özeti</h3>
+          <div class="chart-pair">ETH / USDC</div>
+          <div class="chart-change up">▲ +3.24%  $2,641.20</div>
+          <svg class="mock-chart" viewBox="0 0 400 100" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="lineGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00e18a" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="#00e18a" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,80 C30,75 50,60 80,55 C110,50 130,65 160,50 C190,35 210,40 240,30 C270,20 290,35 320,25 C350,15 370,20 400,10" fill="none" stroke="#00e18a" stroke-width="2"/>
+            <path d="M0,80 C30,75 50,60 80,55 C110,50 130,65 160,50 C190,35 210,40 240,30 C270,20 290,35 320,25 C350,15 370,20 400,10 L400,100 L0,100 Z" fill="url(#lineGrad)"/>
+          </svg>
+
+          <div class="token-list-title">Popüler Tokenlar</div>
+          <div class="token-list-item">
+            <div class="tl-left"><div class="token-icon" style="background:rgba(255,59,92,0.2);width:32px;height:32px">🔴</div><span>ETH</span></div>
+            <span class="tl-price">$2,641.20</span><span class="tl-change up">+3.24%</span>
+          </div>
+          <div class="token-list-item">
+            <div class="tl-left"><div class="token-icon" style="background:rgba(255,122,47,0.2);width:32px;height:32px">🟠</div><span>BTC</span></div>
+            <span class="tl-price">$67,430</span><span class="tl-change up">+1.88%</span>
+          </div>
+          <div class="token-list-item">
+            <div class="tl-left"><div class="token-icon" style="background:rgba(79,127,255,0.2);width:32px;height:32px">🔵</div><span>ARB</span></div>
+            <span class="tl-price">$0.842</span><span class="tl-change down">-2.10%</span>
+          </div>
+          <div class="token-list-item">
+            <div class="tl-left"><div class="token-icon" style="background:rgba(139,92,246,0.2);width:32px;height:32px">🟣</div><span>ARC</span></div>
+            <span class="tl-price">$0.0312</span><span class="tl-change up">+14.5%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ PERP ══════════════════════════════ -->
+  <div class="panel" id="panel-perp">
+    <!-- Top bar -->
+    <div class="perp-header">
+      <div class="perp-pair-select">
+        <div class="token-icon" style="background:rgba(255,59,92,0.2);width:30px;height:30px;font-size:1rem">🔴</div>
+        <span>ETH-PERP</span>
+        <span style="color:var(--text-muted);font-size:0.85rem">▼</span>
+      </div>
+      <div class="perp-stat"><div class="ps-label">Son Fiyat</div><div class="ps-value">$2,641.20</div></div>
+      <div class="perp-stat"><div class="ps-label">24s Değ.</div><div class="ps-value up">+3.24%</div></div>
+      <div class="perp-stat"><div class="ps-label">24s Hacim</div><div class="ps-value">$4.28M</div></div>
+      <div class="perp-stat"><div class="ps-label">Açık Faiz</div><div class="ps-value">$12.7M</div></div>
+      <div class="perp-stat"><div class="ps-label">Fonlama</div><div class="ps-value up">+0.01%</div></div>
+    </div>
+
+    <div class="perp-layout">
+      <!-- Chart -->
+      <div class="perp-chart-area">
+        <div class="mock-tradingview">
+          <div class="tradingview-label">📈 ETH/USDC • 1H</div>
+          <svg class="chart-bg" viewBox="0 0 800 340" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="candleGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(0,225,138,0.05)"/>
+                <stop offset="100%" stop-color="rgba(0,225,138,0)"/>
+              </linearGradient>
+            </defs>
+            <!-- Grid lines -->
+            <line x1="0" y1="70" x2="800" y2="70" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+            <line x1="0" y1="140" x2="800" y2="140" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+            <line x1="0" y1="210" x2="800" y2="210" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+            <line x1="0" y1="280" x2="800" y2="280" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+            <!-- Price line -->
+            <path d="M0,240 C60,230 100,200 160,185 C220,170 270,195 330,175 C390,155 430,165 490,140 C550,115 590,130 650,100 C710,70 750,80 800,55" fill="none" stroke="#00e18a" stroke-width="1.5" opacity="0.8"/>
+            <path d="M0,240 C60,230 100,200 160,185 C220,170 270,195 330,175 C390,155 430,165 490,140 C550,115 590,130 650,100 C710,70 750,80 800,55 L800,340 L0,340 Z" fill="url(#candleGrad)"/>
+            <!-- Current price line -->
+            <line x1="0" y1="55" x2="800" y2="55" stroke="#00e18a" stroke-width="1" stroke-dasharray="4,4" opacity="0.5"/>
+            <text x="760" y="50" fill="#00e18a" font-size="11" font-family="Inter, sans-serif">2,641</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Order Panel -->
+      <div class="perp-order-panel card" style="height: fit-content;">
+        <div class="order-tabs">
+          <button class="order-tab long-tab active" id="side-long" onclick="setSide('long')">Long</button>
+          <button class="order-tab short-tab" id="side-short" onclick="setSide('short')">Short</button>
+        </div>
+        <div class="order-type-row">
+          <button class="order-type-btn active" onclick="setOrderType(this)">Market</button>
+          <button class="order-type-btn" onclick="setOrderType(this)">Limit</button>
+          <button class="order-type-btn" onclick="setOrderType(this)">Stop</button>
+        </div>
+
+        <div class="input-with-label">
+          <label>Fiyat (USDC)</label>
+          <input class="input-field" type="text" value="Market" id="perp-price"/>
+        </div>
+        <div class="input-with-label">
+          <label>Miktar</label>
+          <input class="input-field" type="number" placeholder="0.00" id="perp-size" oninput="calcPerp()"/>
+          <span class="input-unit">ETH</span>
+        </div>
+
+        <div class="leverage-row">
+          <label>Kaldıraç <span id="lev-display">10x</span></label>
+          <input type="range" min="1" max="50" value="10" oninput="document.getElementById('lev-display').textContent=this.value+'x';calcPerp()"/>
+          <div class="leverage-marks"><span>1x</span><span>10x</span><span>25x</span><span>50x</span></div>
+        </div>
+
+        <div class="order-summary">
+          <div class="order-summary-row"><span class="sk">Pozisyon Değeri</span><span class="sv" id="pos-value">—</span></div>
+          <div class="order-summary-row"><span class="sk">Liq. Fiyatı</span><span class="sv" id="liq-price" style="color:var(--arc-red)">—</span></div>
+          <div class="order-summary-row"><span class="sk">Açılış Ücreti</span><span class="sv">0.05%</span></div>
+          <div class="order-summary-row"><span class="sk">Teminat</span><span class="sv" id="collateral">—</span></div>
+        </div>
+
+        <button class="long-btn" id="trade-btn" onclick="placeTrade()">Long ETH</button>
+      </div>
+
+      <!-- Positions -->
+      <div class="perp-positions">
+        <div class="positions-card">
+          <div class="positions-header">
+            <h3>Pozisyonlar</h3>
+            <div class="pos-tabs">
+              <button class="pos-tab active">Açık (1)</button>
+              <button class="pos-tab">Emirler</button>
+              <button class="pos-tab">Geçmiş</button>
+            </div>
+          </div>
+          <table class="positions-table">
+            <thead>
+              <tr>
+                <th>Sembol</th><th>Yön</th><th>Boyut</th><th>Giriş</th><th>Piyasa</th><th>Liq.</th><th>PnL</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="positions-body">
+              <tr>
+                <td><strong>ETH-PERP</strong></td>
+                <td><span class="side-long">LONG 10x</span></td>
+                <td>0.50 ETH</td>
+                <td>$2,580.00</td>
+                <td>$2,641.20</td>
+                <td style="color:var(--arc-red)">$2,322.00</td>
+                <td><span class="pnl-pos">+$30.60 (+2.37%)</span></td>
+                <td><button class="close-pos-btn">Kapat</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ LAUNCH ═════════════════════════════ -->
+  <div class="panel" id="panel-launch">
+    <div class="launch-header">
+      <div>
+        <h2>🚀 Token Launchpad</h2>
+        <p>ARC Testnet'te anında token yarat ve piyasaya sun.</p>
+      </div>
+      <button class="create-token-btn" onclick="document.getElementById('create-modal').classList.add('open')">+ Token Oluştur</button>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center;">
+      <div class="launch-filters">
+        <button class="filter-btn active">Tümü</button>
+        <button class="filter-btn">🔥 Hot</button>
+        <button class="filter-btn">🆕 Yeni</button>
+        <button class="filter-btn">🌕 Moon</button>
+        <button class="filter-btn">✅ Mezun</button>
+      </div>
+      <input class="launch-search" placeholder="🔍 Token ara..." />
+    </div>
+
+    <div class="token-grid" id="token-grid"></div>
+  </div>
+</main>
+
+<!-- ─── CREATE TOKEN MODAL ─────────────────────────────────────── -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🪙 Token Oluştur</h2>
+      <button class="modal-close" onclick="document.getElementById('create-modal').classList.remove('open')">×</button>
+    </div>
+    <input class="modal-input" placeholder="Token Adı (ör: ArcPepe)" id="new-name"/>
+    <input class="modal-input" placeholder="Ticker (ör: ARCPEPE)" id="new-ticker"/>
+    <textarea class="modal-input modal-textarea" placeholder="Açıklama..." id="new-desc"></textarea>
+    <input class="modal-input" placeholder="Emoji / Icon (ör: 🦊)" id="new-emoji"/>
+    <button class="modal-submit" onclick="createToken()">🚀 Token Oluştur</button>
+  </div>
+</div>
+
+<!-- ─── SCRIPTS ────────────────────────────────────────────────── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script>
+// ─── ARC TESTNET CONFIG ───────────────────────────────────────────────
+const CHAIN_ID = 5042002;
+const CHAIN_CONFIG = {
+  chainId: "0x" + CHAIN_ID.toString(16),
+  chainName: "Arc Testnet",
+  nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
+  rpcUrls: ["https://rpc.testnet.arc.network"],
+  blockExplorerUrls: ["https://testnet.arcscan.app"]
+};
+let walletAddress = null;
+
+// ─── TABS ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.nav-tab[data-tab="'+tab+'"]').forEach(b => b.classList.add('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+  });
+});
+
+// ─── WALLET ───────────────────────────────────────────────────────────
+document.getElementById('connectBtn').onclick = connectWallet;
+if (window.ethereum) window.ethereum.on('chainChanged', () => location.reload());
+
+async function connectWallet() {
+  if (!window.ethereum) { alert("MetaMask veya uyumlu bir cüzdan yükleyin!"); return; }
+  try {
+    await window.ethereum.request({ method: 'eth_requestAccounts' });
+    try {
+      await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_CONFIG.chainId }] });
+    } catch(e) {
+      if (e.code === 4902) await window.ethereum.request({ method: 'wallet_addEthereumChain', params: [CHAIN_CONFIG] });
+    }
+    const provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+    const signer = provider.getSigner();
+    walletAddress = await signer.getAddress();
+    const btn = document.getElementById('connectBtn');
+    btn.textContent = walletAddress.slice(0,6) + '...' + walletAddress.slice(-4);
+    btn.classList.add('connected');
+  } catch(e) { console.error(e); }
+}
+
+// ─── SWAP LOGIC ───────────────────────────────────────────────────────
+const ETH_PRICE = 2641.20;
+let fromToken = 'ETH', toToken = 'USDC';
+
+function calcSwap() {
+  const amt = parseFloat(document.getElementById('from-amount').value) || 0;
+  const rate = fromToken === 'ETH' ? ETH_PRICE : 1 / ETH_PRICE;
+  const out = (amt * rate).toFixed(fromToken === 'ETH' ? 2 : 6);
+  document.getElementById('to-amount').value = out;
+  document.getElementById('from-usd').textContent = '≈ $' + (amt * (fromToken === 'ETH' ? ETH_PRICE : 1)).toFixed(2);
+  document.getElementById('to-usd').textContent   = '≈ $' + (parseFloat(out) * (toToken === 'ETH' ? ETH_PRICE : 1)).toFixed(2);
+  document.getElementById('swap-min').textContent = (parseFloat(out) * 0.995).toFixed(2) + ' ' + toToken;
+}
+
+function swapTokens() {
+  [fromToken, toToken] = [toToken, fromToken];
+  document.getElementById('from-token').textContent = fromToken;
+  document.getElementById('to-token').textContent   = toToken;
+  document.getElementById('swap-rate').textContent  = fromToken === 'ETH' ? `1 ETH = ${ETH_PRICE.toLocaleString()} USDC` : `1 USDC = ${(1/ETH_PRICE).toFixed(6)} ETH`;
+  document.getElementById('from-amount').value = '';
+  document.getElementById('to-amount').value = '';
+  calcSwap();
+}
+
+function openTokenModal(side) { /* simple toggle */ }
+
+function doSwap() {
+  const amt = document.getElementById('from-amount').value;
+  if (!amt || amt <= 0) { alert("Miktar giriniz!"); return; }
+  alert(`✅ ${amt} ${fromToken} → ${document.getElementById('to-amount').value} ${toToken}\n\nİşlem simülasyonu tamamlandı!`);
+}
+
+// ─── PERP LOGIC ───────────────────────────────────────────────────────
+let currentSide = 'long';
+
+function setSide(side) {
+  currentSide = side;
+  document.getElementById('side-long').classList.toggle('active', side === 'long');
+  document.getElementById('side-short').classList.toggle('active', side === 'short');
+  const btn = document.getElementById('trade-btn');
+  btn.textContent = side === 'long' ? 'Long ETH' : 'Short ETH';
+  btn.className = side === 'long' ? 'long-btn' : 'short-btn';
+  calcPerp();
+}
+
+function setOrderType(el) {
+  document.querySelectorAll('.order-type-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const priceInput = document.getElementById('perp-price');
+  priceInput.value = el.textContent === 'Market' ? 'Market' : '2641.20';
+  priceInput.readOnly = el.textContent === 'Market';
+}
+
+function calcPerp() {
+  const size = parseFloat(document.getElementById('perp-size').value) || 0;
+  const lev  = parseInt(document.querySelector('input[type="range"]').value) || 10;
+  const price = ETH_PRICE;
+  const posVal = size * price;
+  const col = posVal / lev;
+  const liqDist = 1 / lev * 0.9;
+  const liqPrice = currentSide === 'long' ? price * (1 - liqDist) : price * (1 + liqDist);
+  document.getElementById('pos-value').textContent  = posVal > 0 ? '$' + posVal.toLocaleString(undefined, {maximumFractionDigits:2}) : '—';
+  document.getElementById('collateral').textContent  = col > 0 ? '$' + col.toFixed(2) : '—';
+  document.getElementById('liq-price').textContent   = posVal > 0 ? '$' + liqPrice.toFixed(2) : '—';
+}
+
+function placeTrade() {
+  const size = document.getElementById('perp-size').value;
+  if (!size || size <= 0) { alert("Miktar giriniz!"); return; }
+  alert(`✅ ${currentSide.toUpperCase()} ${size} ETH pozisyonu açıldı!\n\nGiriş: $${ETH_PRICE}\nSimülasyon modu aktif.`);
+}
+
+// ─── LAUNCHPAD ────────────────────────────────────────────────────────
+const tokens = [
+  { name:"ArcPepe", ticker:"ARCPEPE", emoji:"🐸", desc:"ARC Testnet'in sevimli kurbağası. Meme'lerin efendisi.", progress:72, mcap:"$42K", holders:1840, badge:"hot", vol:"$18K" },
+  { name:"RocketARC", ticker:"RARC",   emoji:"🚀", desc:"Ay'a gidiyoruz! ARC ekosisteminin roket tokeni.", progress:45, mcap:"$12K", holders:932,  badge:"new", vol:"$5.2K" },
+  { name:"ArcDoge",   ticker:"ADOGE",  emoji:"🐕", desc:"ARC ağında köpek ruhu! Doge'un ARC versiyonu.", progress:89, mcap:"$89K", holders:3210, badge:"moon", vol:"$41K" },
+  { name:"NeonCat",   ticker:"NCAT",   emoji:"🐱", desc:"Neon ışıklı kedi tokeni. Geceyi aydınlatır.", progress:33, mcap:"$8.4K", holders:621,  badge:"new", vol:"$2.1K" },
+  { name:"ArcPunk",   ticker:"APUNK",  emoji:"👾", desc:"Piksel sanatlı NFT koleksiyonunun tokeni.", progress:61, mcap:"$31K", holders:1540, badge:"hot", vol:"$9.8K" },
+  { name:"DiamondARC",ticker:"DARC",   emoji:"💎", desc:"Elmas elliler için. Hiç satma, sadece topla.", progress:98, mcap:"$210K",holders:7800, badge:"moon", vol:"$120K" },
+];
+
+function renderTokens(list) {
+  const grid = document.getElementById('token-grid');
+  grid.innerHTML = list.map(t => `
+    <div class="token-card">
+      <span class="tc-badge badge-${t.badge}">${t.badge === 'new' ? '🆕 New' : t.badge === 'hot' ? '🔥 Hot' : '🌕 Moon'}</span>
+      <div class="tc-head">
+        <div class="tc-img" style="background:rgba(139,92,246,0.15)">${t.emoji}</div>
+        <div>
+          <div class="tc-name">${t.name}</div>
+          <div class="tc-ticker">$${t.ticker}</div>
+        </div>
+      </div>
+      <div class="tc-desc">${t.desc}</div>
+      <div class="tc-progress">
+        <div class="tc-progress-label"><span>Bonding Curve</span><span>${t.progress}%</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${t.progress}%"></div></div>
+      </div>
+      <div class="tc-stats">
+        <div class="tc-stat"><div class="tcs-label">Market Cap</div><div class="tcs-value">${t.mcap}</div></div>
+        <div class="tc-stat"><div class="tcs-label">Holders</div><div class="tcs-value">${t.holders.toLocaleString()}</div></div>
+        <div class="tc-stat"><div class="tcs-label">24s Hacim</div><div class="tcs-value">${t.vol}</div></div>
+      </div>
+      <button class="buy-card-btn">Al / Sat →</button>
+    </div>
+  `).join('');
+}
+renderTokens(tokens);
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.textContent.trim();
+    if (f === 'Tümü') renderTokens(tokens);
+    else if (f.includes('Hot'))  renderTokens(tokens.filter(t => t.badge === 'hot'));
+    else if (f.includes('Yeni')) renderTokens(tokens.filter(t => t.badge === 'new'));
+    else if (f.includes('Moon')) renderTokens(tokens.filter(t => t.badge === 'moon'));
+  });
+});
+
+document.querySelector('.launch-search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  renderTokens(tokens.filter(t => t.name.toLowerCase().includes(q) || t.ticker.toLowerCase().includes(q)));
+});
+
+function createToken() {
+  const name   = document.getElementById('new-name').value.trim();
+  const ticker = document.getElementById('new-ticker').value.trim();
+  const desc   = document.getElementById('new-desc').value.trim();
+  const emoji  = document.getElementById('new-emoji').value.trim() || '🪙';
+  if (!name || !ticker) { alert("İsim ve ticker zorunlu!"); return; }
+  tokens.unshift({ name, ticker, emoji, desc: desc || 'Açıklama yok.', progress: 0, mcap: "$0", holders: 1, badge: "new", vol: "$0" });
+  renderTokens(tokens);
+  document.getElementById('create-modal').classList.remove('open');
+  ['new-name','new-ticker','new-desc','new-emoji'].forEach(id => document.getElementById(id).value = '');
+  // Switch to launch tab
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-tab[data-tab="launch"]').forEach(b => b.classList.add('active'));
+}
+
+// Close modal on overlay click
+document.getElementById('create-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+});
+</script>
+</body>
+</html>
